@@ -1,0 +1,28 @@
+{
+  "name": "com.jeanlab.hierarchy-enhancer",
+  "version": "0.1.0",
+  "displayName": "Hierarchy Enhancer",
+  "description": "Replaces default hierarchy icons for UI objects with their main component icon (Button, Image, Text, etc.).",
+  "unity": "2021.3",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/kwj7848/HierarchyEnhancer#readme",
+  "changelogUrl": "https://github.com/kwj7848/HierarchyEnhancer/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/kwj7848/HierarchyEnhancer/blob/main/LICENSE.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kwj7848/HierarchyEnhancer.git"
+  },
+  "keywords": [
+    "hierarchy",
+    "icon",
+    "ui",
+    "editor"
+  ],
+  "author": {
+    "name": "JeanLab",
+    "email": "kwj7848@gmail.com"
+  },
+  "dependencies": {
+    "com.unity.ugui": "1.0.0"
+  }
+}
