@@ -1,12 +1,18 @@
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
+using System.Collections.Generic;
 
 namespace HierarchyEnhancer.Editor
 {
     [InitializeOnLoad]
     static class HierarchyIconReplacer
     {
+#if UNITY_6000_6_OR_NEWER
+        static readonly Dictionary<EntityId, Component> ComponentCache = new Dictionary<EntityId, Component>();
+#else
+        static readonly Dictionary<int, Component> ComponentCache = new Dictionary<int, Component>();
+#endif
+
         static HierarchyIconReplacer()
         {
             // Clean up icons set by SetIconForObject from previous approach
@@ -23,18 +29,38 @@ namespace HierarchyEnhancer.Editor
                 }
             };
 
+#if UNITY_6000_6_OR_NEWER
+            EditorApplication.hierarchyWindowItemByEntityIdOnGUI += OnHierarchyGUI;
+#else
             EditorApplication.hierarchyWindowItemOnGUI += OnHierarchyGUI;
+#endif
+            EditorApplication.hierarchyChanged += ComponentCache.Clear;
         }
 
+#if UNITY_6000_6_OR_NEWER
+        static void OnHierarchyGUI(EntityId entityId, Rect selectionRect)
+        {
+            if (EditorUtility.EntityIdToObject(entityId) is not GameObject go)
+                return;
+
+            DrawHierarchyItem(go, Selection.Contains(entityId), selectionRect);
+        }
+#else
         static void OnHierarchyGUI(int instanceID, Rect selectionRect)
         {
             if (EditorUtility.InstanceIDToObject(instanceID) is not GameObject go)
                 return;
 
+            DrawHierarchyItem(go, Selection.Contains(instanceID), selectionRect);
+        }
+#endif
+
+        static void DrawHierarchyItem(GameObject go, bool isSelected, Rect selectionRect)
+        {
             if (!go.TryGetComponent<RectTransform>(out _))
                 return;
 
-            var component = GetMainComponent(go);
+            var component = GetCachedMainComponent(go);
             if (component == null)
                 return;
 
@@ -43,14 +69,12 @@ namespace HierarchyEnhancer.Editor
                 return;
 
             var iconRect = new Rect(selectionRect.x, selectionRect.y, 16, 16);
-            EditorGUI.DrawRect(iconRect, GetBackgroundColor(instanceID));
+            EditorGUI.DrawRect(iconRect, GetBackgroundColor(isSelected));
             GUI.DrawTexture(iconRect, icon);
         }
 
-        static Color GetBackgroundColor(int instanceID)
+        static Color GetBackgroundColor(bool isSelected)
         {
-            bool isSelected = Selection.Contains(instanceID);
-
             if (!isSelected)
             {
                 return EditorGUIUtility.isProSkin
@@ -67,35 +91,19 @@ namespace HierarchyEnhancer.Editor
             return isFocused ? new Color32(58, 114, 214, 255) : new Color32(174, 174, 174, 255);
         }
 
-        static Component GetMainComponent(GameObject go)
+        static Component GetCachedMainComponent(GameObject go)
         {
-            // Priority 1: Selectable (Button, Toggle, Slider, InputField, Dropdown, Scrollbar)
-            var selectable = go.GetComponent<Selectable>();
-            if (selectable != null)
-                return selectable;
+#if UNITY_6000_6_OR_NEWER
+            EntityId instanceId = go.GetEntityId();
+#else
+            int instanceId = go.GetInstanceID();
+#endif
+            if (ComponentCache.TryGetValue(instanceId, out Component cached))
+                return cached;
 
-            // Priority 2: ScrollRect
-            var scrollRect = go.GetComponent<ScrollRect>();
-            if (scrollRect != null)
-                return scrollRect;
-
-            // Priority 3: Graphic (Image, RawImage, Text, TextMeshProUGUI)
-            var graphic = go.GetComponent<Graphic>();
-            if (graphic != null)
-                return graphic;
-
-            // Priority 4: Canvas
-            var canvas = go.GetComponent<Canvas>();
-            if (canvas != null)
-                return canvas;
-
-            // Priority 5: LayoutGroup (HorizontalLayoutGroup, VerticalLayoutGroup, GridLayoutGroup)
-            var layoutGroup = go.GetComponent<LayoutGroup>();
-            if (layoutGroup != null)
-                return layoutGroup;
-
-            // Fallback: no match, show original cube
-            return null;
+            Component resolved = HierarchyComponentResolver.GetMainComponent(go);
+            ComponentCache[instanceId] = resolved;
+            return resolved;
         }
     }
 }
