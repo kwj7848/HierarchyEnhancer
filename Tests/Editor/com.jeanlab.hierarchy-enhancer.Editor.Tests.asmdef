@@ -1,0 +1,15 @@
+{
+  "name": "com.jeanlab.hierarchy-enhancer.Editor.Tests",
+  "rootNamespace": "HierarchyEnhancer.Editor.Tests",
+  "references": [
+    "com.jeanlab.hierarchy-enhancer.Editor",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
